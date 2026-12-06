@@ -1015,6 +1015,9 @@ pub struct PresentationLoadAssets {
     /// same file as the superweapon sidebar settings.
     #[cfg(feature = "phobos")]
     pub center_pause_menu_background: bool,
+    /// Phobos `uimd.ini [ToolTips]`, read from the loaded `UIMD.INI` in every
+    /// build; it applies only while Phobos plays.
+    pub(crate) phobos_tooltips: crate::rules::phobos_tooltips::ToolTipsUi,
     #[cfg(feature = "phobos")]
     pub sw_sidebar_art: Option<crate::render::sw_sidebar_art::SwSidebarArt>,
     /// This match's Ares `GraphicalText.Image/Palette` overlay art. `None`

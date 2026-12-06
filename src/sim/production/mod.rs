@@ -42,6 +42,7 @@ pub use self::factory_lifecycle::enqueue_by_type;
 pub(crate) use self::factory_lifecycle::enqueue_selected;
 pub(crate) use self::factory_lifecycle::production_selection;
 pub(crate) use self::factory_lifecycle::settle_abandoned;
+pub use self::factory_lifecycle::tooltip_time_to_build;
 pub use self::factory_lifecycle::{FactoryRestoreError, ready_building_entity_for_owner};
 pub use self::factory_lifecycle::ProductionCancellation;
 #[cfg(any(test, feature = "test-support"))]

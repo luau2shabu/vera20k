@@ -234,6 +234,9 @@ pub(crate) struct MatchPresentationState {
     /// applied to the active-game shell's background rectangle.
     #[cfg(feature = "phobos")]
     pub(crate) center_pause_menu_background: bool,
+    /// Phobos `uimd.ini [ToolTips]`: the extended sidebar tooltip switch,
+    /// width and labels, used while Phobos plays in this match.
+    pub(crate) phobos_tooltips: crate::rules::phobos_tooltips::ToolTipsUi,
     /// Phobos `[Phobos] ShowPowerPlantEnhancerRange` (source default false):
     /// the client half of the placement-time enhancer ring switch.
     #[cfg(feature = "phobos")]

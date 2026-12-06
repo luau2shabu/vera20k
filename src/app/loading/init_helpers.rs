@@ -684,6 +684,18 @@ pub(crate) fn finish_presentation_assets(
     }
     let sidebar_cameo_atlas = build_sidebar_cameo_atlas(gpu, batch, asset_manager, Some(rules));
     let match_layout_ini = read_match_layouts(asset_manager);
+    // Phobos reads `[ToolTips]` from the same `uimd.ini` at startup; the
+    // tooltip text asks `RuleSet::phobos` before using it.
+    let phobos_tooltips = asset_manager
+        .get_ref("UIMD.INI")
+        .map(crate::rules::phobos_tooltips::ToolTipsUi::from_uimd_bytes)
+        .unwrap_or_default();
+    if phobos_tooltips.extended {
+        log::info!(
+            "UIMD.INI [ToolTips] ExtendedToolTips=yes (MaxWidth={})",
+            phobos_tooltips.max_width
+        );
+    }
     #[cfg(feature = "phobos")]
     let uimd_bytes = asset_manager.get_ref("UIMD.INI");
     #[cfg(feature = "phobos")]
@@ -826,6 +838,7 @@ pub(crate) fn finish_presentation_assets(
         sw_sidebar_ui,
         #[cfg(feature = "phobos")]
         center_pause_menu_background,
+        phobos_tooltips,
         #[cfg(feature = "phobos")]
         sw_sidebar_art,
         outcome_banner_side_art,

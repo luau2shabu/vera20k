@@ -158,6 +158,7 @@ impl ObjectType {
             half_damage_smoke_location2: [0; 3],
             name: section.read_name("Name", 0x31).map(str::to_owned),
             ui_name: section.read_name("UIName", 0x20).map(str::to_owned),
+            ui_description: phobos_read(|| read_ui_description(section)),
             cost: section.read_int("Cost", 0),
             soylent: section.read_int("Soylent", 0),
             points: section.read_int("Points", 0),
@@ -1271,6 +1272,15 @@ impl ObjectType {
 }
 
 /// A signed key only `BuildingTypeClass::ReadINI` reads (constructor 0).
+/// Phobos `UIDescription=` (`Valueable<CSFText>`): a CSF key of at most 31
+/// characters, `<none>` for none.
+pub(crate) fn read_ui_description(section: &IniSection) -> Option<String> {
+    section
+        .read_name("UIDescription", 0x20)
+        .filter(|label| !label.eq_ignore_ascii_case("<none>"))
+        .map(str::to_owned)
+}
+
 fn building_int(section: &IniSection, category: ObjectCategory, key: &str) -> i32 {
     if category == ObjectCategory::Building {
         section.read_int(key, 0)

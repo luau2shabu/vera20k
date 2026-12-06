@@ -162,6 +162,7 @@ pub mod phobos_sw_sidebar;
 pub mod phobos_warhead_anim;
 pub mod phobos_radiation;
 pub mod phobos_shields;
+pub mod phobos_tooltips;
 /// False in every build: `phobos` is no Cargo feature, so the unported Phobos
 /// code still behind `cfg(feature = "phobos")` is compiled by no build. Whether
 /// Phobos plays in a game is the per-game switch [`ruleset::RuleSet::phobos`],

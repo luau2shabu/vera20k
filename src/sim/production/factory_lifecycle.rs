@@ -2195,3 +2195,28 @@ pub(crate) fn validate_restored_factory_state(
     }
     Ok(())
 }
+
+/// Phobos `PhobosToolTip::GetBuildTime`: the frames `owner` would take to
+/// build `obj` now — `TechnoClass::Time_To_Build` of a scratch object that
+/// `owner` holds — clamped to the 54 production steps. Read by the extended
+/// sidebar tooltip only; it changes no state.
+pub fn tooltip_time_to_build(
+    sim: &crate::sim::world::Simulation,
+    rules: &RuleSet,
+    owner: &str,
+    obj: &crate::rules::object_type::ObjectType,
+) -> i32 {
+    let Some(owner_id) = sim.interner.get(owner) else {
+        return 54;
+    };
+    object_time_to_build(
+        &sim.interner,
+        &sim.houses,
+        &sim.power_states,
+        sim.production.live_rules(),
+        rules,
+        owner_id,
+        obj,
+    )
+    .max(54)
+}

@@ -995,6 +995,7 @@ const OPEN_SLOTS: &[(&str, &str)] = &[
     ("MatchPresentationState", "palette_set"),
     ("MatchPresentationState", "pause_menu_has_saves"),
     ("MatchPresentationState", "pause_menu_template"),
+    ("MatchPresentationState", "phobos_tooltips"),
     ("MatchPresentationState", "placement_preview_art"),
     ("MatchPresentationState", "player_layout_text"),
     ("MatchPresentationState", "radar_anim"),

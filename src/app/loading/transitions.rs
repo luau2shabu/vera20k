@@ -95,6 +95,7 @@ pub(crate) fn fallback_map_load_result() -> init::MapLoadResult {
             sw_sidebar_ui: crate::rules::phobos_sw_sidebar::SuperWeaponSidebarUi::default(),
             #[cfg(feature = "phobos")]
             center_pause_menu_background: false,
+            phobos_tooltips: Default::default(),
             #[cfg(feature = "phobos")]
             sw_sidebar_art: None,
             outcome_banner_side_art: None,
@@ -262,6 +263,7 @@ pub(crate) fn install_world_presentation(
         settings,
         assets.match_layout_ini,
     );
+    match_state.match_presentation.phobos_tooltips = assets.phobos_tooltips;
     #[cfg(feature = "phobos")]
     {
         match_state.match_presentation.center_pause_menu_background =

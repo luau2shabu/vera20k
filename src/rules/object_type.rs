@@ -37,6 +37,7 @@ use crate::util::native_x87::NativeF64Bits;
 
 mod queries;
 mod reader;
+pub(crate) use reader::read_ui_description;
 
 use crate::rules::threat_coefficients;
 
@@ -581,6 +582,10 @@ pub struct ObjectType {
     /// None if not specified. Tooltip text resolves this through the CSF
     /// table; `name` (English `Name=`) is the fallback.
     pub ui_name: Option<String>,
+    /// Phobos `UIDescription=` CSF key (`<none>` reads as none): the
+    /// description lines of the extended sidebar tooltip
+    /// (`rules::phobos_tooltips`). Read only while Phobos plays.
+    pub ui_description: Option<String>,
     /// Credit cost to produce this object.
     pub cost: i32,
     /// `Soylent=` (TechnoType `+0x614`): when nonzero, the refund
