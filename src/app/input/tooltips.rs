@@ -782,6 +782,76 @@ fn left_sw_bar_tip_label(display_name: &str, silo_index: Option<usize>) -> Strin
     }
 }
 
+/// Phobos `PhobosToolTip::HelpText` for a sidebar cameo, used in place of the
+/// retail money-format tip while Phobos plays and `uimd.ini [ToolTips]
+/// ExtendedToolTips` is on: the name, the cost, build time and power line,
+/// and the type's `UIDescription` text (`rules::phobos_tooltips`). `None`
+/// keeps the retail tip.
+fn phobos_cameo_tip_text(
+    match_state: &MatchState,
+    rules: Option<&crate::rules::ruleset::RuleSet>,
+    strings: &Strings,
+    item: &crate::ui::sidebar::SidebarItem,
+) -> Option<String> {
+    use crate::rules::phobos_tooltips::{
+        DEFAULT_COST_LABEL, DEFAULT_POWER_LABEL, DEFAULT_TIME_LABEL, frames_to_seconds,
+        super_tip_text, techno_tip_text,
+    };
+    let ui = match_state.match_presentation.phobos_tooltips();
+    let rules = rules?;
+    if !ui.extended || !rules.phobos() {
+        return None;
+    }
+    let csf = strings.table();
+    // A label key with no CSF table keeps Phobos' built-in symbol.
+    let label = |key: Option<&str>, default: &str| -> String {
+        key.and_then(|key| csf.map(|csf| csf.text(key).into_owned()))
+            .unwrap_or_else(|| default.to_owned())
+    };
+    // `UIDescription` names a CSF entry; an entry the table lacks shows none.
+    let description = |key: Option<&str>| -> Option<String> {
+        let text = csf?.text(key?).into_owned();
+        (!text.is_empty() && !text.starts_with("MISSING:")).then_some(text)
+    };
+    let cost_label = label(ui.cost_label.as_deref(), DEFAULT_COST_LABEL);
+    let time_label = label(ui.time_label.as_deref(), DEFAULT_TIME_LABEL);
+    if item.is_superweapon {
+        let super_type = rules.super_weapon(item.super_weapon_section.as_deref()?)?;
+        let amount = crate::sim::superweapon::financial_type(rules, super_type).money_amount;
+        return Some(super_tip_text(
+            &item.display_name,
+            amount,
+            frames_to_seconds(super_type.recharge_time_frames),
+            description(super_type.ui_description.as_deref()).as_deref(),
+            &cost_label,
+            &time_label,
+        ));
+    }
+    let object = rules.object(&item.type_id)?;
+    let power_label = label(ui.power_label.as_deref(), DEFAULT_POWER_LABEL);
+    // `GetBuildTime`: the local House's Time_To_Build for the type, now.
+    let frames = match_state
+        .sim_view()
+        .and_then(|view| {
+            let simulation = view.simulation();
+            let owner = crate::app::match_runtime::state::scenario_local_owner(simulation)?;
+            Some(crate::sim::production::tooltip_time_to_build(
+                simulation, rules, owner, object,
+            ))
+        })
+        .unwrap_or(0);
+    Some(techno_tip_text(
+        &item.display_name,
+        item.cost.unwrap_or(object.cost),
+        frames_to_seconds(frames),
+        object.power,
+        description(object.ui_description.as_deref()).as_deref(),
+        &cost_label,
+        &time_label,
+        &power_label,
+    ))
+}
+
 fn superweapon_money_tip(money_format: Option<&str>, name: &str, amount: i32) -> String {
     if amount < 0 {
         cameo_tip_text(money_format, name, Some(-i64::from(amount)))
@@ -1009,6 +1079,9 @@ fn in_game_regions(
     for (slot, item) in view.items.iter().enumerate() {
         let text = || {
             dynamic_tip_text(cursor, || {
+                if let Some(tip) = phobos_cameo_tip_text(match_state, rules, strings, item) {
+                    return with_item_tooltip(match_state, view, slot, item, tip);
+                }
                 let tip = if item.is_superweapon {
                     // The retained view carries the same native UIName used for
                     // ordering. Only explicitly paid Supers add a localized cost.
@@ -1132,9 +1205,18 @@ pub(crate) fn build_tooltip_instances(
                 match_state.match_presentation.sidebar_layout_spec().side_text,
             )
         });
+    // Phobos `SetMaxWidth` (`0x478EF8`): an extended cameo tip wraps at
+    // `[ToolTips] MaxWidth` instead of the view's width.
+    let phobos_ui = match_state.match_presentation.phobos_tooltips();
+    let wrap_width = (phobos_ui.extended
+        && phobos_ui.max_width > 0
+        && tip.id >= CAMEO_TIP_ID_BASE
+        && rules.is_some_and(|rules| rules.phobos()))
+    .then_some(phobos_ui.max_width);
     draw_tooltip(
         &renderer.bit_font,
         &tip.text,
+        wrap_width,
         [tip.x, tip.y],
         // The whole render surface, not the tactical viewport: gamemd lets the
         // pop-up run over the sidebar chrome and only moves it when the screen
@@ -1175,6 +1257,7 @@ pub(crate) fn build_tooltip_instances(
 pub(crate) fn draw_tooltip(
     font: &crate::render::bit_font::BitFont,
     text: &str,
+    wrap_width: Option<u32>,
     tip_xy: [i32; 2],
     region: [f32; 4],
     tint: [f32; 3],
@@ -1190,7 +1273,11 @@ pub(crate) fn draw_tooltip(
     // Region the popup is sized and placed against. gamemd measures with the
     // selected region's width; which region record it picks is UNCHECKED, so
     // the render surface width is used here.
-    let (layout, [placement_w, placement_h]) = size_tip_box(font, text, region[2] as u32);
+    let (layout, [placement_w, placement_h]) = size_tip_box(
+        font,
+        text,
+        wrap_width.map_or(region[2] as u32, |width| width.min(region[2] as u32)),
+    );
     let box_w = layout.width as f32 + TIP_DRAW_PAD[0];
     let box_h = layout.height as f32 + TIP_DRAW_PAD[1];
     let bx = place_tip(

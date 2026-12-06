@@ -569,6 +569,18 @@ pub(crate) fn finish_presentation_assets(
         .as_ref()
         .map(crate::rules::phobos_weeds_counter::WeedsCounterUi::from_ini)
         .unwrap_or_default();
+    // Phobos `[ToolTips]` from the same `uimd.ini`; the tooltip text asks
+    // `RuleSet::phobos` before using it.
+    let phobos_tooltips = uimd
+        .as_ref()
+        .map(crate::rules::phobos_tooltips::ToolTipsUi::from_ini)
+        .unwrap_or_default();
+    if phobos_tooltips.extended {
+        log::info!(
+            "UIMD.INI [ToolTips] ExtendedToolTips=yes (MaxWidth={})",
+            phobos_tooltips.max_width
+        );
+    }
     if !rules.phobos() {
         sw_sidebar_ui.enabled = false;
     }
@@ -708,6 +720,7 @@ pub(crate) fn finish_presentation_assets(
         match_layout_ini,
         sw_sidebar_ui,
         weeds_counter_ui,
+        phobos_tooltips,
         center_pause_menu_background,
         sw_sidebar_art,
         outcome_banner_side_art,

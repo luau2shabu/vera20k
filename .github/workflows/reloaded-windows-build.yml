@@ -1,0 +1,55 @@
+name: Reloaded Windows build
+
+# Fork-only test build: compiles vera20k.exe from this branch for a local
+# C&C Reloaded install and publishes it as the `reloaded-build` prerelease,
+# replacing the previous one. It is not the upstream Release workflow: no
+# installer, no signing, no updater key (so the program never offers to
+# replace itself).
+on:
+  push:
+    branches:
+      - 'feature/phobos-extended-tooltips'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reloaded-windows-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    steps:
+      # The program embeds text files (shaders, INI tables); keep their LF
+      # bytes instead of the Windows runner's CRLF checkout.
+      - name: Check out with LF line endings
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: Build vera20k.exe
+        shell: bash
+        run: |
+          set -euo pipefail
+          export VERA20K_COMMIT="${GITHUB_SHA::7}"
+          cargo build --release -p vera20k --no-default-features --bin vera20k
+      - name: Publish the prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=reloaded-build
+          cp target/release/vera20k.exe vera20k.exe
+          gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+          gh release create "$tag" vera20k.exe \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "VERA20K Reloaded test build ${GITHUB_SHA::7}" \
+            --notes "Test build of ${GITHUB_REF_NAME} at ${GITHUB_SHA}: upstream main plus Phobos extended sidebar tooltips. Replace vera20k.exe in the VERA20K folder (keep a copy of the old one)."

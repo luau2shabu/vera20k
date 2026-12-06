@@ -83,6 +83,7 @@ pub(crate) fn fallback_map_load_result() -> init::MapLoadResult {
             match_layout_ini: None,
             sw_sidebar_ui: crate::rules::phobos_sw_sidebar::SuperWeaponSidebarUi::default(),
             weeds_counter_ui: Default::default(),
+            phobos_tooltips: Default::default(),
             center_pause_menu_background: false,
             sw_sidebar_art: None,
             outcome_banner_side_art: None,
@@ -238,6 +239,9 @@ pub(crate) fn install_world_presentation(
     match_state
         .match_presentation
         .set_weeds_counter_ui(assets.weeds_counter_ui);
+    match_state
+        .match_presentation
+        .set_phobos_tooltips(assets.phobos_tooltips);
     match_state
         .match_presentation
         .sidebar_mut()

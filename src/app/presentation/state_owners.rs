@@ -1481,6 +1481,8 @@ pub struct MatchDisplayToggles {
     show_power_plant_enhancer_range: bool,
     show_weeds_counter: bool,
     weeds_counter_ui: crate::rules::phobos_weeds_counter::WeedsCounterUi,
+    /// Phobos `uimd.ini [ToolTips]` (`rules::phobos_tooltips`).
+    phobos_tooltips: crate::rules::phobos_tooltips::ToolTipsUi,
     in_game_options: InGameOptionsState,
 }
 
@@ -1504,6 +1506,7 @@ impl MatchDisplayToggles {
             show_power_plant_enhancer_range,
             show_weeds_counter,
             weeds_counter_ui: Default::default(),
+            phobos_tooltips: Default::default(),
             in_game_options,
         }
     }
@@ -1549,6 +1552,14 @@ impl MatchDisplayToggles {
 
     pub fn set_weeds_counter_ui(&mut self, ui: crate::rules::phobos_weeds_counter::WeedsCounterUi) {
         self.weeds_counter_ui = ui;
+    }
+
+    pub fn phobos_tooltips(&self) -> &crate::rules::phobos_tooltips::ToolTipsUi {
+        &self.phobos_tooltips
+    }
+
+    pub fn set_phobos_tooltips(&mut self, ui: crate::rules::phobos_tooltips::ToolTipsUi) {
+        self.phobos_tooltips = ui;
     }
 
     pub(crate) fn toggle_ares_fps_counter(&mut self) -> bool {

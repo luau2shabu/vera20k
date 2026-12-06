@@ -1018,6 +1018,8 @@ pub struct PresentationLoadAssets {
     pub sw_sidebar_ui: crate::rules::phobos_sw_sidebar::SuperWeaponSidebarUi,
     /// Phobos `uimd.ini [Sidebar] WeedsCounter.Show`, read from the same file.
     pub weeds_counter_ui: crate::rules::phobos_weeds_counter::WeedsCounterUi,
+    /// Phobos `uimd.ini [ToolTips]`; applies only while Phobos plays.
+    pub phobos_tooltips: crate::rules::phobos_tooltips::ToolTipsUi,
     /// Phobos `uimd.ini [Sidebar] CenterPauseMenuBackground`, read from the
     /// same file as the superweapon sidebar settings.
     pub center_pause_menu_background: bool,

@@ -722,6 +722,16 @@ impl MatchPresentationState {
         self.toggles.set_weeds_counter_ui(ui);
     }
 
+    /// Phobos `uimd.ini [ToolTips]` for the extended cameo tooltips.
+    pub fn phobos_tooltips(&self) -> &crate::rules::phobos_tooltips::ToolTipsUi {
+        self.toggles.phobos_tooltips()
+    }
+
+    /// Install the loaded `[ToolTips]` settings.
+    pub fn set_phobos_tooltips(&mut self, ui: crate::rules::phobos_tooltips::ToolTipsUi) {
+        self.toggles.set_phobos_tooltips(ui);
+    }
+
     /// Whether Phobos `[Phobos] ShowFlashOnSelecting` is active (always `false`
     /// without the `phobos` feature).
     pub fn show_flash_on_selecting(&self) -> bool {

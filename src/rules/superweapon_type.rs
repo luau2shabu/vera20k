@@ -692,6 +692,10 @@ pub struct SuperWeaponType {
     /// is what the sidebar cameo tooltip shows for a superweapon slot — the
     /// section name is an internal identifier and never reaches the player.
     pub ui_name: Option<String>,
+    /// Phobos `UIDescription=` CSF key: the description lines of the
+    /// extended sidebar tooltip (`rules::phobos_tooltips`). Read only while
+    /// Phobos plays.
+    pub ui_description: Option<String>,
     /// Launch dispatch type (determines what happens on fire).
     pub kind: SuperWeaponKind,
     /// `Range=` (`SuperWeaponTypeClass+0xF8`), a stored native float. The
@@ -939,6 +943,9 @@ impl SuperWeaponType {
             id: id.to_string(),
             // AbstractTypeClass `UIName=`, ReadString 0x20 (`0x00410AFB`).
             ui_name: section.read_name("UIName", 0x20).map(str::to_string),
+            ui_description: crate::rules::phobos_switch::phobos_read(|| {
+                crate::rules::object_type::read_ui_description(section)
+            }),
             kind,
             range,
             line_multiplier,
