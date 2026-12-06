@@ -37,7 +37,11 @@ const VERSION_PATCH: u32 = 0;
 /// `PRERELEASE_SUFFIX`: its presence is what makes a release build a
 /// pre-release. `None` for a stable release, as the native header comments
 /// the macro out when one is prepared.
-const PRERELEASE_SUFFIX: Option<&str> = Some("alpha1");
+///
+/// Reloaded fork: C&C Reloaded ships Phobos "Release Build 0.3.0.1", a
+/// stable release whose draw hook prints nothing, so this build models a
+/// stable release and keeps the retail screen.
+const PRERELEASE_SUFFIX: Option<&str> = None;
 
 /// `VERSION_PREFIX`, applied in front of the numeric version only.
 const VERSION_PREFIX: &str = "v";
@@ -85,7 +89,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_testing_build_shows_the_description() {
-        assert!(SHOWS_DESCRIPTION);
+    fn a_stable_release_shows_no_description() {
+        assert!(!SHOWS_DESCRIPTION);
+        assert_eq!(version_description(), "Phobos v0.5.0.0");
     }
 }
