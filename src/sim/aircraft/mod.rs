@@ -13,6 +13,7 @@ pub mod attack_mission;
 pub mod carryall;
 pub mod drop_payload;
 pub(crate) mod enter_mission;
+pub(crate) mod extended_missions;
 pub(crate) mod fire_at;
 pub(crate) mod guard_mission;
 mod hunt_mission;

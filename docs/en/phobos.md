@@ -96,6 +96,8 @@ Supported extensions:
 - [Carryall pickup voice](phobos-voice-pickup.md) (`VoicePickup` replaces VoiceMove when a carryall lifts a vehicle)
 - [Superweapon techno gates](phobos-superweapon-technos.md)
 - [Digital display](phobos-digital-display.md) (numeric health/ammo/cargo/timer values near the health bar)
+- Extended sidebar tooltips (`uimd.ini [ToolTips] ExtendedToolTips=`: name, cost, build time, power and `UIDescription=`)
+- Extended aircraft missions, Area Guard part (`ExtendedAircraftMissions=`: an aircraft circles its Area Guard post, attacks what comes near, rearms and returns; Stop ends the post)
 - [Placement preview](phobos-placement-preview.md) (building artwork and grid translucency while placing)
 - [Custom insignia](phobos-custom-insignia.md) (`[InsigniaTypes]`, per-type shapes and frames, turret/passenger variants and draw offsets)
 - [Falling damage](phobos-falling-damage.md) (`FallingDownDamage` for bridge falls, with land/water and EMP variants)

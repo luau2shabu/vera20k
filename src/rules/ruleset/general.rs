@@ -220,6 +220,11 @@ pub struct GeneralRules {
     /// house's unit count (`+0x168`). Ctor6656B0 defaults1;
     /// ReadInt66E740 retains it. Stock5.
     pub self_heal_unit_amount: i32,
+    /// Phobos `[General] ExtendedAircraftMissions=` (default false): the
+    /// default of every AircraftType's own `ExtendedAircraftMissions=`, the
+    /// switch for the Area Guard that circles its post
+    /// (`sim::aircraft::extended_missions`).
+    pub extended_aircraft_missions: bool,
     /// Phobos `[General] InfantryGainSelfHealCap=` — `Nullable<int>`, no cap
     /// when unset. A set value is clamped to at least 1 at use. Phobos'
     /// `ApplyGainedSelfHeal` counts every contributing building's
@@ -2325,6 +2330,7 @@ impl Default for GeneralRules {
             self_heal_infantry_amount: 1,
             self_heal_unit_frames: 1000,
             self_heal_unit_amount: 1,
+            extended_aircraft_missions: false,
             infantry_gain_self_heal_cap: None,
             units_gain_self_heal_cap: None,
             gain_self_heal_allow_multiplay_passive: true,
@@ -3513,6 +3519,13 @@ impl GeneralRules {
                 .read_int("SelfHealUnitFrames", defaults.self_heal_unit_frames),
             self_heal_unit_amount: general
                 .read_int("SelfHealUnitAmount", defaults.self_heal_unit_amount),
+            // Phobos `RulesExt::LoadBeforeTypeData` (`src/Ext/Rules/Body.cpp`).
+            extended_aircraft_missions: phobos_read(|| {
+                general.read_bool(
+                    "ExtendedAircraftMissions",
+                    defaults.extended_aircraft_missions,
+                )
+            }),
             // Phobos `RulesExt` reads these from `[General]`; the caps are
             // Nullable<int>, so an absent key has no cap and a set value is
             // clamped to 1 only at use.
