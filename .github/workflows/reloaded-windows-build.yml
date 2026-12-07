@@ -32,12 +32,17 @@ jobs:
         with:
           toolchain: stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # The published builds' optimization (release.yml): the whole-program
+      # `shipping` profile (fat LTO, one codegen unit) and the static CRT.
+      # Their PGO step needs the retail data secret, which a fork lacks.
       - name: Build vera20k.exe
         shell: bash
+        env:
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
         run: |
           set -euo pipefail
           export VERA20K_COMMIT="${GITHUB_SHA::7}"
-          cargo build --release -p vera20k --no-default-features --bin vera20k
+          cargo build --locked --profile shipping -p vera20k --no-default-features --bin vera20k
       - name: Publish the prerelease
         shell: bash
         env:
@@ -45,7 +50,7 @@ jobs:
         run: |
           set -euo pipefail
           tag=reloaded-build
-          cp target/release/vera20k.exe vera20k.exe
+          cp target/shipping/vera20k.exe vera20k.exe
           gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
           gh release create "$tag" vera20k.exe \
             --repo "$GITHUB_REPOSITORY" \
