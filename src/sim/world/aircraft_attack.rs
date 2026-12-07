@@ -333,6 +333,29 @@ struct WorldExit<'a> {
 }
 
 impl attack_mission::ExitHost for WorldExit<'_> {
+    fn resume_area_guard(&mut self) -> bool {
+        let Some(post) = self.sim.extended_guard_post(self.id, self.rules) else {
+            return false;
+        };
+        // Phobos: SetDestination(ArchiveTarget, true), then
+        // QueueMission(Area_Guard, false).
+        if let Err(cause) = self.sim.assign_destination_represented(
+            self.id,
+            Some(post.into()),
+            self.rules,
+            &mut self.effects,
+        ) {
+            log::warn!("Area Guard return for aircraft {}: {cause}", self.id);
+        }
+        if let Some(entity) = self.sim.substrate.entities.get_mut(self.id) {
+            crate::sim::mission::authority::queue_entity_mission_deferred(
+                entity,
+                MissionId::from_known(MissionType::AreaGuard),
+            );
+        }
+        true
+    }
+
     fn clear_target(&mut self) {
         self.sim
             .assign_target_represented(self.id, None, self.rules, &mut FrameEffects::default())

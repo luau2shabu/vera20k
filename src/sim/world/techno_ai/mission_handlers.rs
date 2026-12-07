@@ -2768,7 +2768,7 @@ fn scaled_area_guard_leash(range: i32) -> i32 {
 /// `0x004D6EF5..0x004D6F06` uses archive+48; a guard without a post never
 /// reaches the scan (`0x004D6E6E`), so it answers `None`. Every term is a
 /// pure read, so their order is not observable.
-fn area_guard_scan_point(
+pub(super) fn area_guard_scan_point(
     entities: &EntityStore,
     voxel_anims: &VoxelAnimStore,
     interner: &StringInterner,

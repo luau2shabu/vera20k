@@ -586,6 +586,10 @@ pub struct ObjectType {
     /// description lines of the extended sidebar tooltip
     /// (`rules::phobos_tooltips`). Read only while Phobos plays.
     pub ui_description: Option<String>,
+    /// Phobos AircraftType `ExtendedAircraftMissions=` (`Nullable<bool>`):
+    /// `None` takes `[General] ExtendedAircraftMissions=`. Read only while
+    /// Phobos plays; see `sim::aircraft::extended_missions`.
+    pub extended_aircraft_missions: Option<bool>,
     /// Credit cost to produce this object.
     pub cost: i32,
     /// `Soylent=` (TechnoType `+0x614`): when nonzero, the refund

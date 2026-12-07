@@ -77,6 +77,8 @@ Supported extensions:
 - [Ore-stage animation hiding](phobos-hide-if-no-ore-threshold.md)
 - [Superweapon techno gates](phobos-superweapon-technos.md)
 - [Digital display](phobos-digital-display.md) (numeric health/ammo/cargo/timer values near the health bar)
+- Extended sidebar tooltips (`uimd.ini [ToolTips] ExtendedToolTips=`: name, cost, build time, power and `UIDescription=`)
+- Extended aircraft missions, Area Guard part (`ExtendedAircraftMissions=`: an aircraft circles its Area Guard post, attacks what comes near, rearms and returns; Stop ends the post)
 - [Placement preview](phobos-placement-preview.md) (building artwork and grid translucency while placing)
 - [Sidebar positions](phobos-sidebar-gdi.md) (per-side GDI/NOD sidebar coordinates)
 - [Infantry auto deploy](phobos-infantry-auto-deploy.md) (`InfantryAutoDeploy` for AI GI-like infantry)

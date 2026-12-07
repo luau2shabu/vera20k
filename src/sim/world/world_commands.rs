@@ -897,6 +897,14 @@ impl Simulation {
                 {
                     entity.navigation.clear_nav_list();
                 }
+                // Phobos `EventClass_RespondToEvent_Stop` (`0x004C75DA`):
+                // under `ExtendedAircraftMissions`, Stop ends an aircraft's
+                // Area Guard post, so it no longer flies back to it.
+                if self.extended_guard_post(*entity_id, rules).is_some()
+                    && let Some(entity) = self.substrate.entities.get_mut(*entity_id)
+                {
+                    entity.set_archive_target(None);
+                }
                 // Event6 sends BREAK to every sparse contact (vt28065ACE0
                 // at4C75E0), before NULL destination4C75ED/target4C75F8.
                 // Unlike MEGAMISSION it never clears Foot pending-entry+500.

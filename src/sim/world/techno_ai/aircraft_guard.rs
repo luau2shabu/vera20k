@@ -9,6 +9,7 @@ use crate::map::entities::EntityCategory;
 use crate::map::resolved_terrain::ResolvedTerrainGrid;
 use crate::rules::ruleset::RuleSet;
 use crate::sim::aircraft::aircraft_find_docking_bay;
+use crate::sim::aircraft::extended_missions;
 use crate::sim::aircraft::guard_mission::{self, GuardFacts, GuardHost};
 use crate::sim::combat::TargetKind;
 use crate::sim::components::NavTargetRef;
@@ -44,6 +45,28 @@ impl Simulation {
         rules: &RuleSet,
         ctx: &mut ObjectAiCtx<'_>,
     ) -> i32 {
+        // Phobos `AircraftClass_Mission_Guard_StartAreaGuard` (`0x0041A5C7`):
+        // a post and ammunition send it back on Area Guard.
+        if let Some(post) = self.extended_guard_post(id, rules)
+            && self
+                .substrate
+                .entities
+                .get(id)
+                .and_then(|entity| entity.ammo())
+                .is_none_or(|ammo| ammo.current() != 0)
+        {
+            if let Err(cause) =
+                self.assign_destination_represented(id, Some(post.into()), rules, &mut ctx.effects)
+            {
+                log::warn!("Area Guard restart for aircraft {id}: {cause}");
+            }
+            crate::sim::mission::authority::queue_mission(
+                &mut self.substrate.entities,
+                id,
+                MissionType::AreaGuard,
+            );
+            return 1;
+        }
         let facts = aircraft_guard_facts(
             &self.substrate.entities,
             &self.interner,
@@ -72,6 +95,9 @@ impl Simulation {
         rules: &RuleSet,
         ctx: &mut ObjectAiCtx<'_>,
     ) -> i32 {
+        if let Some(delay) = self.extended_area_guard(id, rules, ctx) {
+            return delay;
+        }
         let facts = aircraft_guard_facts(
             &self.substrate.entities,
             &self.interner,
@@ -390,5 +416,158 @@ impl GuardHost for WorldGuard<'_> {
     fn foot_area_guard(&mut self) -> i32 {
         mission_handlers::evaluate_foot_area_guard(self.sim, self.id, self.rules, &mut self.ctx)
             .delay()
+    }
+}
+
+impl Simulation {
+    /// The Area Guard post aircraft `id` keeps under Phobos'
+    /// `ExtendedAircraftMissions` (`aircraft::extended_missions`): its
+    /// ArchiveTarget, when the switch is on for its type and it is armed, in
+    /// no team, no airstrike plane and no spawned aircraft.
+    pub(crate) fn extended_guard_post(&self, id: u64, rules: &RuleSet) -> Option<TargetKind> {
+        let entity = self.substrate.entities.get(id)?;
+        if entity.category() != EntityCategory::Aircraft {
+            return None;
+        }
+        let object = self.interner.object_type(entity.type_ref(), rules)?;
+        if !extended_missions::applies(rules, object)
+            || self.team_script_vm.team_of(id).is_some()
+            || entity.airstrike_link().is_some()
+            || entity.seldom.spawn_owner_id.owner().is_some()
+            || !crate::sim::combat::combat_weapon::is_armed(
+                entity,
+                object,
+                &self.substrate.entities,
+                rules,
+                &self.interner,
+            )
+        {
+            return None;
+        }
+        entity.archive_target()
+    }
+
+    /// Phobos `AircraftClass_Mission_AreaGuard` (`0x0041A96C`, `0x0041A982`)
+    /// on aircraft `id`: `None` keeps the retail visit.
+    fn extended_area_guard(
+        &mut self,
+        id: u64,
+        rules: &RuleSet,
+        ctx: &mut ObjectAiCtx<'_>,
+    ) -> Option<i32> {
+        let entity = self.substrate.entities.get(id)?;
+        if entity.category() != EntityCategory::Aircraft {
+            return None;
+        }
+        let object = self.interner.object_type(entity.type_ref(), rules)?;
+        if !extended_missions::applies(rules, object)
+            || self.team_script_vm.team_of(id).is_some()
+            || entity.airstrike_link().is_some()
+            || entity.seldom.spawn_owner_id.owner().is_some()
+            || !crate::sim::combat::combat_weapon::is_armed(
+                entity,
+                object,
+                &self.substrate.entities,
+                rules,
+                &self.interner,
+            )
+        {
+            return None;
+        }
+        // `pThis->Ammo` as a truth value: -1 (no ammunition count) is armed.
+        let has_ammo = entity.ammo().is_none_or(|ammo| ammo.current() != 0);
+        let Some(post) = entity.archive_target() else {
+            if entity.navigation.nav_com().is_none() {
+                crate::sim::aircraft::enter_idle_mode_for(self, id, rules, &mut ctx.effects);
+            }
+            return Some(1);
+        };
+        let Some(post_coord) = crate::sim::movement::ground_pose::target_get_coords(
+            post,
+            &self.substrate.entities,
+            &self.substrate.voxel_anims,
+            &self.terrain_objects,
+            self.map
+                .resolved_terrain
+                .as_ref()
+                .map(crate::map::resolved_terrain::NativeCellQuery::canonical)
+                .as_ref(),
+        ) else {
+            // A post that is gone: retail.
+            return None;
+        };
+        let post_coord = [post_coord.x, post_coord.y, post_coord.z];
+        if !has_ammo {
+            // Home to rearm; the post stays for the Guard restart.
+            crate::sim::aircraft::enter_idle_mode_for(self, id, rules, &mut ctx.effects);
+            return Some(1);
+        }
+        // `!TargetingTimer.HasTimeLeft() && TargetAndEstimateDamage(post, Area)`:
+        // the Foot Area Guard's own scan around the post.
+        if let Some(point) = mission_handlers::area_guard_scan_point(
+            &self.substrate.entities,
+            &self.substrate.voxel_anims,
+            &self.interner,
+            &self.terrain_objects,
+            &self.session,
+            &self.houses,
+            self.map.resolved_terrain.as_ref(),
+            id,
+            rules,
+            Some(post),
+        ) && super::target_scan::scan(
+            self,
+            id,
+            rules,
+            crate::sim::combat::ScanMission::AreaGuard,
+            ctx,
+            Some(point),
+        ) {
+            crate::sim::mission::authority::queue_mission(
+                &mut self.substrate.entities,
+                id,
+                MissionType::Attack,
+            );
+            return Some(1);
+        }
+        self.hover_over_post(id, post_coord, object.speed, rules);
+        Some(1)
+    }
+
+    /// Phobos' `hoverOverArchive`: the Fly locomotor's Move_To toward a point
+    /// beside `post`, so aircraft `id` circles it.
+    fn hover_over_post(&mut self, id: u64, post: [i32; 3], speed: i32, rules: &RuleSet) {
+        let Some(entity) = self.substrate.entities.get(id) else {
+            return;
+        };
+        let location =
+            crate::sim::movement::ground_pose::position_world_coord(&entity.position);
+        let radius = extended_missions::turning_radius(speed, entity.body_facing.rot_per_frame());
+        let last_fire = self
+            .substrate
+            .entities
+            .last_fire_frame(id)
+            .map_or(-100, |frame| frame.frame());
+        let (destination, _locked) = extended_missions::hover_destination(
+            post,
+            [location.x, location.y, location.z],
+            radius,
+            extended_missions::hovers_clockwise(last_fire, id),
+        );
+        Simulation::move_air_coordinate(
+            &mut self.interner,
+            &self.session,
+            &mut self.substrate,
+            &mut self.sound_events,
+            &self.map.resolved_terrain,
+            id,
+            crate::sim::components::DriveCoord {
+                x: destination[0],
+                y: destination[1],
+                z: destination[2],
+            },
+            None,
+            rules,
+        );
     }
 }

@@ -309,7 +309,14 @@ impl Simulation {
         ) else {
             return ControlFlow::Continue(Some(dock));
         };
+        // Phobos `AircraftClass_SetArchiveTarget_Wrapper` (`0x0041AB09`..
+        // `0x0041ACB9`): under `ExtendedAircraftMissions` these writes would
+        // replace an Area Guard post with the dock, so they are skipped.
+        let keeps_post = aircraft_type_extended(self, id, rules);
         let archive = |sim: &mut Self, target: Option<NavTargetRef>| {
+            if keeps_post {
+                return;
+            }
             if let Some(entity) = sim.substrate.entities.get_mut(id) {
                 entity.set_archive_target(target.map(TargetKind::from));
             }
@@ -657,6 +664,15 @@ pub(crate) fn aircraft_edge_cell(
     edge: super::edge_cell::Edge,
 ) -> Option<(u16, u16)> {
     super::edge_cell::find_paradrop_edge_cell(playfield_bounds, terrain, edge, &mut *rng)
+}
+
+/// Phobos `ExtendedAircraftMissions` is on for aircraft `id`'s type.
+fn aircraft_type_extended(sim: &Simulation, id: u64, rules: &RuleSet) -> bool {
+    sim.substrate
+        .entities
+        .get(id)
+        .and_then(|entity| sim.interner.object_type(entity.type_ref(), rules))
+        .is_some_and(|object| crate::sim::aircraft::extended_missions::applies(rules, object))
 }
 
 /// The waypoint edge (`HouseClass+0x577C`) of aircraft `id`'s house.

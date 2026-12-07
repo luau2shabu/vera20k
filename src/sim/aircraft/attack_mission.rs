@@ -315,6 +315,13 @@ pub(crate) trait ExitHost {
     fn retreat(&mut self);
     /// `vt+0x484 Enter_Idle_Mode(0, 1)` (`0x004176F0`).
     fn enter_idle_mode(&mut self);
+    /// Phobos `AircraftClass_Mission_Attack_ContinueFlyToDestination`
+    /// (`0x00418CD1`, `aircraft::extended_missions`): with its target gone,
+    /// an aircraft holding an Area Guard post goes back to it. Answers
+    /// whether it did.
+    fn resume_area_guard(&mut self) -> bool {
+        false
+    }
 }
 
 /// State 10 (`0x00418BEC`), after the prefix.
@@ -322,6 +329,15 @@ pub(crate) fn exit_visit(facts: &ExitFacts, host: &mut impl ExitHost) -> Visit {
     // `0x00418C15`: ammo left and a target: search again.
     if facts.ammo != 0 && facts.target {
         return Visit::to(1, 1);
+    }
+    // Phobos `0x00418CD1`: the target gone, a guarding aircraft returns to
+    // its post (Area Guard) instead of going home; it returns 1.
+    if !facts.target && host.resume_area_guard() {
+        return Visit {
+            state: 10,
+            delay: 1,
+            latch: None,
+        };
     }
     // `0x00418C21`: only an empty aircraft of a human house (or one that
     // leaves the map) lets go of its target.

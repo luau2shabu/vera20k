@@ -159,6 +159,11 @@ impl ObjectType {
             name: section.read_name("Name", 0x31).map(str::to_owned),
             ui_name: section.read_name("UIName", 0x20).map(str::to_owned),
             ui_description: phobos_read(|| read_ui_description(section)),
+            extended_aircraft_missions: if category == ObjectCategory::Aircraft {
+                phobos_read(|| section.read_phobos_nullable_bool("ExtendedAircraftMissions", None))
+            } else {
+                None
+            },
             cost: section.read_int("Cost", 0),
             soylent: section.read_int("Soylent", 0),
             points: section.read_int("Points", 0),
