@@ -41,7 +41,8 @@ jobs:
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
         run: |
           set -euo pipefail
-          export VERA20K_COMMIT="${GITHUB_SHA::7}"
+          # No VERA20K_COMMIT: the updater stays off, so the official
+          # release never replaces this build.
           cargo build --locked --profile shipping -p vera20k --no-default-features --bin vera20k
       - name: Publish the prerelease
         shell: bash

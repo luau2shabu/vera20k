@@ -2223,7 +2223,7 @@ pub fn tooltip_time_to_build(
     let Some(owner_id) = sim.interner.get(owner) else {
         return 54;
     };
-    object_time_to_build(
+    object_time_to_build_with_speed(
         &sim.interner,
         &sim.houses,
         &sim.power_states,
@@ -2231,6 +2231,7 @@ pub fn tooltip_time_to_build(
         rules,
         owner_id,
         obj,
+        false,
     )
     .max(54)
 }

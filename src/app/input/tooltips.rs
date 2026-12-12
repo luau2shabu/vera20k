@@ -788,7 +788,7 @@ fn left_sw_bar_tip_label(display_name: &str, silo_index: Option<usize>) -> Strin
 /// and the type's `UIDescription` text (`rules::phobos_tooltips`). `None`
 /// keeps the retail tip.
 fn phobos_cameo_tip_text(
-    match_state: &MatchState,
+    match_state: PresentationMatch<'_>,
     rules: Option<&crate::rules::ruleset::RuleSet>,
     strings: &Strings,
     item: &crate::ui::sidebar::SidebarItem,
@@ -834,7 +834,11 @@ fn phobos_cameo_tip_text(
         .sim_view()
         .and_then(|view| {
             let simulation = view.simulation();
-            let owner = crate::app::match_runtime::state::scenario_local_owner(simulation)?;
+            // Native current House (`0x00A83D4C`).
+            let owner = simulation
+                .session()
+                .current_house()
+                .map(|owner| simulation.interner().resolve(owner))?;
             Some(crate::sim::production::tooltip_time_to_build(
                 simulation, rules, owner, object,
             ))
