@@ -9,6 +9,7 @@ on:
   push:
     branches:
       - 'feature/phobos-extended-tooltips'
+      - 'feature/reloaded-v2'
   workflow_dispatch:
 
 permissions:
